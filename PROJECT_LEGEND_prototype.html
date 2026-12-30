@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PROJECT LEGEND — v0.2 Console Prototype</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #161920;
+    --panel-alt: #1d212b;
+    --border: #2a303d;
+    --text: #e6e9ef;
+    --muted: #8b94a5;
+    --accent: #38bdf8;
+    --accent-dim: rgba(56, 189, 248, 0.14);
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --legend: #c084fc;
+    --legend-dim: rgba(192, 132, 252, 0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-size: 13px;
+  }
+  /* Top Bar */
+  header {
+    height: 48px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+  .brand {
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    font-size: 13px;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .brand span { color: var(--accent); }
+  .search-wrap {
+    flex: 1;
+    max-width: 520px;
+    position: relative;
+  }
+  .search-wrap input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 64px 6px 12px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    outline: none;
+  }
+  .search-wrap input:focus { border-color: var(--accent); }
+  .kbd {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 10px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--panel-alt);
+  }
+  .top-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .mode-toggle {
+    display: flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px;
+  }
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  .mode-btn.active {
+    background: var(--accent-dim);
+    color: var(--accent);
+  }
+  .mode-btn.legend.active {
+    background: var(--legend-dim);
+    color: var(--legend);
+  }
+
+  /* 3-Pane Layout */
+  .layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 220px 1fr 310px;
+    min-height: 0;
+  }
+  aside, main, .context-pane {
+    overflow-y: auto;
+    padding: 12px;
+  }
+  aside {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+  }
+  main {
+    background: var(--bg);
+    padding: 16px 20px;
+  }
+  .context-pane {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+  }
+
+  /* Left Nav */
+  .nav-group { margin-bottom: 16px; }
+  .nav-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    padding: 4px 8px;
+    text-transform: uppercase;
+  }
+  .nav-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .nav-item:hover { background: var(--panel-alt); }
+  .nav-item.active {
+    background: var(--accent-dim);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .badge {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--panel-alt);
+    color: var(--muted);
+  }
+  .badge.green { color: var(--green); background: rgba(52,211,153,0.12); }
+  .badge.amber { color: var(--amber); background: rgba(251,191,36,0.12); }
+  .badge.legend { color: var(--legend); background: var(--legend-dim); }
+
+  /* Cards & Workspace */
+  .entity-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .entity-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .entity-sub { color: var(--muted); font-size: 12px; display: flex; gap: 8px; align-items: center; }
+  .tag {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--muted);
+  }
+  .tag.verified { border-color: rgba(52,211,153,0.4); color: var(--green); }
+  .tag.ai { border-color: rgba(251,191,36,0.4); color: var(--amber); }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .kpi {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+  .kpi .k { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .kpi .v { font-size: 15px; font-weight: 700; }
+
+  .section-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    margin: 14px 0 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .list-item {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .list-item:hover { border-color: var(--accent); }
+  .list-item-head {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .list-item-body { color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+  .quick-input {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .quick-input input {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 6px;
+    outline: none;
+  }
+  .quick-input input:focus { border-color: var(--accent); }
+  .btn {
+    background: var(--accent);
+    color: #0b0e14;
+    border: none;
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .btn.ghost {
+    background: var(--panel-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  /* Context Cards */
+  .ctx-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .ctx-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .rel-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-bottom: 4px;
+    background: var(--panel);
+    border: 1px solid transparent;
+  }
+  .rel-link:hover { border-color: var(--accent); }
+  .rel-link span.type { font-size: 10px; color: var(--accent); }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  th, td {
+    text-align: left;
+    padding: 6px 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  th { color: var(--muted); font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .legend-banner {
+    display: none;
+    background: var(--legend-dim);
+    border: 1px solid rgba(192,132,252,0.4);
+    color: var(--legend);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    margin-bottom: 12px;
+  }
+  body.legend-mode .legend-banner { display: block; }
+  body.legend-mode { --accent: #c084fc; --accent-dim: rgba(192,132,252,0.14); }
+
+  /* Command Palette Modal */
+  .modal-bg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 14vh;
+    z-index: 50;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: 520px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+  }
+  .modal input {
+    width: 100%;
+    background: var(--bg);
+    border: none;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px 14px;
+    font-size: 13px;
+    outline: none;
+  }
+  .modal-list { max-height: 280px; overflow-y: auto; padding: 6px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">PROJECT <span>LEGEND</span> <small style="color:var(--muted);font-weight:400;">v0.2 MVP</small></div>
+  <div class="search-wrap">
+    <input id="globalSearch" type="text" placeholder="인물, 기업, 차량, 문서, 이벤트 통합 검색..." readonly>
+    <span class="kbd">Ctrl + K</span>
+  </div>
+  <div class="top-right">
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="btnReal">REAL</button>
+      <button class="mode-btn legend" id="btnLegend">LEGEND</button>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- Left Navigation -->
+  <aside>
+    <div class="nav-group">
+      <div class="nav-label">Workspace</div>
+      <div class="nav-item active" data-view="home">HOME / DASHBOARD <span class="badge">3</span></div>
+      <div class="nav-item" data-view="people">PEOPLE (고객) <span class="badge green">1</span></div>
+      <div class="nav-item" data-view="knowledge">KNOWLEDGE (기업/제품) <span class="badge">2</span></div>
+      <div class="nav-item" data-view="store">STORE (관심/보관) <span class="badge amber">2</span></div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Core Entities</div>
+      <div class="nav-item" onclick="selectEntity('person_1')">김민수 고객 <span class="badge green">출고</span></div>
+      <div class="nav-item" onclick="selectEntity('org_hyundai')">현대자동차 <span class="badge">ORG</span></div>
+      <div class="nav-item" onclick="selectEntity('prod_g80')">G80 <span class="badge">PROD</span></div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">System</div>
+      <div class="nav-item" onclick="alert('로컬 SQLite 백업 스냅샷(예시): legend_20261230.sqlite.enc')">백업 / 복구 <span class="badge">OK</span></div>
+    </div>
+  </aside>
+
+  <!-- Center Main Workspace -->
+  <main id="mainPane"></main>
+
+  <!-- Right Context Pane -->
+  <div class="context-pane" id="contextPane"></div>
+</div>
+
+<!-- Command Palette -->
+<div class="modal-bg" id="cmdModal">
+  <div class="modal">
+    <input id="cmdInput" type="text" placeholder="이동할 엔티티나 명령 검색 (ESC 닫기)...">
+    <div class="modal-list" id="cmdList"></div>
+  </div>
+</div>
+
+<script>
+const DB = {
+  entities: {
+    person_1: {
+      id: 'person_1',
+      kind: 'PERSON',
+      title: '김민수',
+      legendTitle: '동맹 파트너 · 김민수',
+      status: '출고 완료 / 사후관리',
+      source: '직접 확인',
+      summary: '화원명곡 지점 출고 고객. 겨울철 차량 관리 및 재구매 시점 관심.',
+      kpis: [
+        { k: '상담 단계', v: '사후관리' },
+        { k: '최근 접촉', v: '2026-12-12' },
+        { k: '예상 실질수익', v: '850,000원' },
+        { k: '다음 행동', v: '만족도 연락' }
+      ],
+      events: [
+        { date: '2026-12-12', type: '전화 상담', body: '겨울철 차량 관리(타이어 공기압·배터리) 문의. 1월 중 재안내 약속.', src: '원본 기록' },
+        { date: '2026-11-28', type: '출고 완료', body: 'G80 출고 완료. 인도 시 기본 용품 패키지 제공.', src: '원본 기록' },
+        { date: '2026-11-15', type: 'AI 제안 (미승인)', body: '연말 엔진오일/케어 쿠폰 안내 후속 메시지 발송 후보.', src: 'AI 추정' }
+      ],
+      relations: ['org_hyundai', 'prod_g80'],
+      finances: [
+        { label: '예상 판매 인센티브', amt: '+1,200,000원', state: '확정 전' },
+        { label: '고객 서비스 비용', amt: '-300,000원', state: '지출' },
+        { label: '영업 관련 비용', amt: '-50,000원', state: '지출' },
+        { label: '예상 실질 수익', amt: '850,000원', state: '계산값' }
+      ]
+    },
+    org_hyundai: {
+      id: 'org_hyundai',
+      kind: 'ORGANIZATION',
+      title: '현대자동차',
+      legendTitle: '거점 세력 · 현대자동차',
+      status: '공식 브랜드 허브',
+      source: '공식 출처',
+      summary: '차종·판매조건·프로모션·관련 상담 고객을 한곳에서 연결하는 개인 지식 허브.',
+      kpis: [
+        { k: '연결 모델', v: '1개' },
+        { k: '관심 고객', v: '1명' },
+        { k: '저장 문서', v: '2건' },
+        { k: '최신 업데이트', v: '2026-12-30' }
+      ],
+      events: [
+        { date: '2026-12-20', type: '문서 저장', body: '12월 판매조건표 PDF 및 공식 카탈로그 링크 연결.', src: '외부 공식' },
+        { date: '2026-12-10', type: '메모', body: '화원명곡 지점 프로모션 비교 정리 필요.', src: '사용자 메모' }
+      ],
+      relations: ['prod_g80', 'person_1'],
+      finances: []
+    },
+    prod_g80: {
+      id: 'prod_g80',
+      kind: 'PRODUCT',
+      title: 'G80',
+      legendTitle: '핵심 장비 · G80',
+      status: '판매 중 / 출고 이력',
+      source: '공식 출처',
+      summary: '제네시스 준대형 세단. 관심 고객·재고·프로모션·상담 메모 연결.',
+      kpis: [
+        { k: '브랜드', v: '현대/제네시스' },
+        { k: '관심 고객', v: '1명' },
+        { k: '출고 건수', v: '1건' },
+        { k: '평균 실질수익', v: '850,000원' }
+      ],
+      events: [
+        { date: '2026-11-28', type: '거래 연결', body: '김민수 고객 출고 완료.', src: '원본 기록' },
+        { date: '2026-11-10', type: '자료', body: '옵션표·가격표 버전 스냅샷 보관.', src: '외부 공식' }
+      ],
+      relations: ['org_hyundai', 'person_1'],
+      finances: []
+    }
+  },
+  store: [
+    { cat: 'INBOX', title: '갤럭시 북 비교 링크 (모바일 공유)', note: '중복 검사 완료 · TO CONSIDER 이동 대기' },
+    { cat: 'WISHLIST', title: '신규 마이크 팝필터 / 스탠드', note: '예상 45,000원 · 비상자금 영향 없음' }
+  ]
+};
+
+let currentEntity = 'person_1';
+let legendMode = false;
+
+function renderEntity(id) {
+  const e = DB.entities[id];
+  if (!e) return;
+  currentEntity = id;
+  const title = legendMode ? e.legendTitle : e.title;
+  const main = document.getElementById('mainPane');
+  main.innerHTML = `
+    <div class="legend-banner">LEGEND MODE 활성 — 현실 자산/계약 기록은 게임 보상과 분리되어 표시됩니다.</div>
+    <div class="entity-header">
+      <div>
+        <div class="entity-title">${title}</div>
+        <div class="entity-sub">
+          <span class="tag">${e.kind}</span>
+          <span class="tag verified">${e.status}</span>
+          <span class="tag">출처: ${e.source}</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn ghost" onclick="alert('변경 이력(ChangeLog): 최근 수정 1건')">이력</button>
+        <button class="btn" onclick="focusQuickInput()">+ 이벤트 기록</button>
+      </div>
+    </div>
+    <p style="color:var(--muted);margin-bottom:14px;line-height:1.5;">${e.summary}</p>
+    <div class="kpi-row">
+      ${e.kpis.map(k => `<div class="kpi"><div class="k">${k.k}</div><div class="v">${k.v}</div></div>`).join('')}
+    </div>
+    <div class="section-title">
+      <span>이벤트 타임라인 (원본·AI 추정 분리)</span>
+      <span style="font-weight:400;">총 ${e.events.length}건</span>
+    </div>
+    <div id="eventList">
+      ${e.events.map(ev => `
+        <div class="list-item">
+          <div class="list-item-head">
+            <span>${ev.type}</span>
+            <span class="tag ${ev.src === 'AI 추정' ? 'ai' : ''}">${ev.date} · ${ev.src}</span>
+          </div>
+          <div class="list-item-body">${ev.body}</div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="quick-input">
+      <input id="quickMemo" type="text" placeholder="여기에 메모·상담 내용을 입력하고 Enter (즉시 EVENT LOG에 추가)...">
+      <button class="btn" onclick="addQuickEvent()">기록</button>
+    </div>
+  `;
+  document.getElementById('quickMemo').addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') addQuickEvent();
+  });
+
+  // Right Context Pane
+  const ctx = document.getElementById('contextPane');
+  ctx.innerHTML = `
+    <div class="ctx-box">
+      <div class="ctx-title">연결된 엔티티 (Relations)</div>
+      ${e.relations.map(rid => {
+        const re = DB.entities[rid];
+        return `<div class="rel-link" onclick="selectEntity('${rid}')">
+          <span>${legendMode ? re.legendTitle : re.title}</span>
+          <span class="type">${re.kind} →</span>
+        </div>`;
+      }).join('')}
+    </div>
+    ${e.finances.length ? `
+    <div class="ctx-box">
+      <div class="ctx-title">수익/비용 요약 (현실 장부)</div>
+      <table>
+        <thead><tr><th>항목</th><th style="text-align:right">금액</th></tr></thead>
+        <tbody>
+          ${e.finances.map(f => `<tr><td>${f.label}<br><small style="color:var(--muted)">${f.state}</small></td><td class="num">${f.amt}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>` : ''}
+    <div class="ctx-box">
+      <div class="ctx-title">STORE / INBOX 대기</div>
+      ${DB.store.map(s => `<div style="margin-bottom:8px;"><span class="tag">${s.cat}</span> <strong style="font-size:12px;">${s.title}</strong><div style="font-size:11px;color:var(--muted);margin-top:2px;">${s.note}</div></div>`).join('')}
+    </div>
+  `;
+}
+
+function selectEntity(id) {
+  renderEntity(id);
+}
+
+function focusQuickInput() {
+  const el = document.getElementById('quickMemo');
+  if (el) el.focus();
+}
+
+function addQuickEvent() {
+  const el = document.getElementById('quickMemo');
+  const val = el.value.trim();
+  if (!val) return;
+  const today = new Date().toISOString().slice(0, 10);
+  DB.entities[currentEntity].events.unshift({
+    date: today,
+    type: '사용자 기록',
+    body: val,
+    src: '원본 기록'
+  });
+  renderEntity(currentEntity);
+}
+
+// Mode toggle
+document.getElementById('btnReal').onclick = () => {
+  legendMode = false;
+  document.body.classList.remove('legend-mode');
+  document.getElementById('btnReal').classList.add('active');
+  document.getElementById('btnLegend').classList.remove('active');
+  renderEntity(currentEntity);
+};
+document.getElementById('btnLegend').onclick = () => {
+  legendMode = true;
+  document.body.classList.add('legend-mode');
+  document.getElementById('btnLegend').classList.add('active');
+  document.getElementById('btnReal').classList.remove('active');
+  renderEntity(currentEntity);
+};
+
+// Command Palette
+const cmdModal = document.getElementById('cmdModal');
+const cmdInput = document.getElementById('cmdInput');
+const cmdList = document.getElementById('cmdList');
+
+function openCmd() {
+  cmdModal.classList.add('open');
+  cmdInput.value = '';
+  renderCmd('');
+  cmdInput.focus();
+}
+function closeCmd() { cmdModal.classList.remove('open'); }
+function renderCmd(q) {
+  const items = Object.values(DB.entities).filter(e =>
+    (e.title + e.kind + e.summary).toLowerCase().includes(q.toLowerCase())
+  );
+  cmdList.innerHTML = items.map(e => `
+    <div class="rel-link" onclick="selectEntity('${e.id}');closeCmd();">
+      <span>${e.title} <small style="color:var(--muted)">— ${e.status}</small></span>
+      <span class="type">${e.kind}</span>
+    </div>
+  `).join('') || '<div style="padding:10px;color:var(--muted);">검색 결과 없음</div>';
+}
+
+document.getElementById('globalSearch').onclick = openCmd;
+cmdInput.addEventListener('input', e => renderCmd(e.target.value));
+cmdModal.addEventListener('click', e => { if (e.target === cmdModal) closeCmd(); });
+window.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    openCmd();
+  } else if (e.key === 'Escape') {
+    closeCmd();
+  }
+});
+
+// Init
+renderEntity('person_1');
+</script>
+</body>
+</html>
