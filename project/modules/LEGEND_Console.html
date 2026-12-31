@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PROJECT LEGEND — 로컬 콘솔</title>
+<style>
+  :root {
+    --bg:#0f1115; --panel:#161920; --panel2:#1d212b; --border:#2a303d;
+    --text:#e6e9ef; --muted:#8b94a5; --accent:#38bdf8; --green:#34d399; --amber:#fbbf24; --purple:#c084fc;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden;font-size:13px;}
+  header{height:48px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 14px;gap:10px;flex-shrink:0;}
+  .brand{font-weight:700;letter-spacing:.05em;} .brand span{color:var(--accent);}
+  .tabs{display:flex;gap:4px;background:var(--bg);padding:2px;border-radius:6px;border:1px solid var(--border);}
+  .tab{border:none;background:transparent;color:var(--muted);padding:5px 10px;border-radius:4px;cursor:pointer;font-weight:600;font-size:12px;}
+  .tab.active{background:rgba(56,189,248,.16);color:var(--accent);}
+  .actions{margin-left:auto;display:flex;gap:6px;}
+  .btn{background:var(--accent);color:#090b10;border:none;border-radius:5px;padding:6px 10px;font-weight:700;font-size:11.5px;cursor:pointer;}
+  .btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--border);}
+  .bar{height:28px;background:#11141a;border-bottom:1px solid var(--border);padding:0 14px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--muted);font-family:Consolas,monospace;}
+  .view{display:none;flex:1;min-height:0;} .view.active{display:flex;}
+  .grid3{display:grid;grid-template-columns:250px 1fr 290px;width:100%;min-height:0;}
+  .pane{padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:0;}
+  .left,.right{background:var(--panel);border-color:var(--border);}
+  .left{border-right:1px solid var(--border);} .right{border-left:1px solid var(--border);}
+  input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:5px;padding:7px 9px;font-family:inherit;font-size:12.5px;}
+  textarea{flex:1;min-height:180px;resize:none;font-family:Consolas,"Malgun Gothic",monospace;line-height:1.5;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;}
+  .list{display:flex;flex-direction:column;gap:5px;overflow-y:auto;flex:1;}
+  .card{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 10px;cursor:pointer;}
+  .card.active,.card:hover{border-color:var(--accent);background:rgba(56,189,248,.12);}
+  .card-t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .card-m{font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;margin-top:3px;}
+  .box{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:9px;}
+  .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;}
+  .tag{font-size:11px;padding:2px 6px;border-radius:4px;background:var(--panel2);border:1px solid var(--border);}
+  .dash{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px;}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+  .kpi{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px 14px;}
+  .kpi .k{font-size:11px;color:var(--muted);} .kpi .v{font-size:20px;font-weight:700;margin-top:4px;}
+  .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px 14px;}
+  table{width:100%;border-collapse:collapse;font-size:12px;} th,td{padding:7px 9px;border-bottom:1px solid var(--border);text-align:left;} th{color:var(--muted);}
+  @media(max-width:900px){.grid3{grid-template-columns:1fr;overflow-y:auto;} body{overflow:auto;height:auto;} .kpis,.dgrid{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">PROJECT <span>LEGEND</span></div>
+  <div class="tabs">
+    <button class="tab active" data-v="archive">입력·아카이브</button>
+    <button class="tab" data-v="dash">영업·현황 분석</button>
+    <button class="tab" data-v="contacts">주소록 병합</button>
+  </div>
+  <div class="actions">
+    <input type="file" id="csvInput" accept=".csv" style="display:none">
+    <button class="btn ghost" id="btnSnapshot">스냅샷 저장</button>
+    <button class="btn" id="btnNew">+ 새 기록</button>
+  </div>
+</header>
+<div class="bar">
+  <span id="connInfo">SQLite SSOT 연결 중...</span>
+  <span id="msg" style="color:var(--green);"></span>
+</div>
+<section class="view active" id="view-archive">
+  <div class="grid3">
+    <div class="pane left">
+      <input type="text" id="q" placeholder="검색 (@인물, ^차종, 본문)...">
+      <div class="list" id="list"></div>
+    </div>
+    <div class="pane">
+      <div class="row2">
+        <input type="text" id="title" placeholder="제목 (비우면 첫 줄 자동)">
+        <select id="cat">
+          <option value="SALES">영업/상담</option>
+          <option value="AI_CHAT">AI 대화</option>
+          <option value="JOURNAL">생각/일기</option>
+          <option value="IDEA">기획/아이디어</option>
+        </select>
+      </div>
+      <div class="row3">
+        <select id="segType">
+          <option value="NONE">8유형: 미분류</option>
+          <option value="LONG">장기 검토</option>
+          <option value="FAST">단기/즉결</option>
+          <option value="PRICE">가격 민감</option>
+          <option value="BIZ">법인/사업자</option>
+          <option value="CARE">사후관리</option>
+          <option value="REP">재구매/교체</option>
+          <option value="REF">소개/레퍼럴</option>
+          <option value="DORM">휴면/관계</option>
+        </select>
+        <select id="outcome">
+          <option value="OPEN">OPEN</option>
+          <option value="WON">WON</option>
+          <option value="LOST">LOST</option>
+          <option value="HOLD">HOLD</option>
+        </select>
+        <select id="reasonTag">
+          <option value="NONE">태그 없음</option>
+          <option value="LOSS-PRICE">이탈: 가격</option>
+          <option value="LOSS-DELIVERY">이탈: 납기</option>
+          <option value="LOSS-COMP">이탈: 경쟁</option>
+          <option value="Q-TAX">질문: 세금/법인</option>
+          <option value="Q-OPT">질문: 트림/옵션</option>
+        </select>
+      </div>
+      <input type="text" id="source" placeholder="출처 / 링크">
+      <textarea id="body" placeholder="상담 메모·대화 내용을 입력하세요. (@인물 ^차종 #태그 ~일정 =금액)"></textarea>
+      <div style="display:flex;gap:6px;justify-content:flex-end;">
+        <button class="btn ghost" id="btnDel">삭제</button>
+        <button class="btn" id="btnSave">DB 저장 &amp; MD 적재</button>
+      </div>
+    </div>
+    <div class="pane right">
+      <div class="box"><div style="color:var(--muted);font-size:11px;">자동 추출 태그</div><div class="tags" id="tags"></div></div>
+      <div class="box"><div style="color:var(--muted);font-size:11px;">최근 감사 로그</div><div id="logs" style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5;"></div></div>
+    </div>
+  </div>
+</section>
+<section class="view" id="view-dash">
+  <div class="dash">
+    <div class="kpis">
+      <div class="kpi"><div class="k">성사율</div><div class="v" id="kRate">0%</div></div>
+      <div class="kpi"><div class="k">누적 기록</div><div class="v" id="kCnt">0</div></div>
+      <div class="kpi"><div class="k">주소록 인원</div><div class="v" id="kCon">0</div></div>
+      <div class="kpi"><div class="k">금액 합계(=)</div><div class="v" id="kAmt">0원</div></div>
+    </div>
+    <div class="dgrid">
+      <div class="panel"><h3 style="font-size:13px;margin-bottom:8px;">분류별 기록</h3><div id="dCats"></div></div>
+      <div class="panel"><h3 style="font-size:13px;margin-bottom:8px;">주요 인물 (@)</h3><div id="dPeople" class="tags"></div></div>
+    </div>
+  </div>
+</section>
+<section class="view" id="view-contacts">
+  <div class="dash">
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn" id="btnCsv">Google CSV 델타 병합</button>
+      <span id="cSummary" style="color:var(--muted);font-size:12px;"></span>
+    </div>
+    <div class="panel" style="padding:0;overflow:hidden;">
+      <table><thead><tr><th>상태</th><th>이름</th><th>전화번호</th><th>이메일</th><th>메모</th></tr></thead><tbody id="cBody"></tbody></table>
+    </div>
+  </div>
+</section>
+<script>
+let state = { entries:[], contacts:[], logs:[], basePath:"" }, curId = null;
+
+function parseTags(t){
+  return [...new Set((String(t||"").match(/[@^#~=][\w가-힣\-]+/g)||[]))];
+}
+function render(){
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const list = state.entries.filter(e=>!q||(e.title+e.body+(e.source||"")).toLowerCase().includes(q));
+  document.getElementById("list").innerHTML = list.map(e=>`
+    <div class="card ${e.id===curId?"active":""}" onclick="pick('${e.id}')">
+      <div class="card-t">${e.title}</div>
+      <div class="card-m"><span>${e.cat}·${e.outcome}</span><span>${(e.createdAt||"").slice(0,10)}</span></div>
+    </div>`).join("");
+  document.getElementById("logs").innerHTML = (state.logs||[]).slice(0,8).map(l=>`<div>${l.created_at.slice(5,16)} ${l.action}</div>`).join("");
+  const cur = state.entries.find(e=>e.id===curId);
+  document.getElementById("tags").innerHTML = parseTags(cur?cur.body:document.getElementById("body").value).map(x=>`<span class="tag">${x}</span>`).join("");
+
+  let won=0, lost=0, amt=0; const cats={}; const people=new Set();
+  state.entries.forEach(e=>{
+    cats[e.cat]=(cats[e.cat]||0)+1;
+    if(e.outcome==="WON") won++; if(e.outcome==="LOST") lost++;
+    (e.body.match(/=[\d,]+/g)||[]).forEach(a=>{ const n=parseInt(a.replace(/[=,]/g,""),10); if(!isNaN(n)) amt+=n; });
+    (e.body.match(/@[\w가-힣]+/g)||[]).forEach(p=>people.add(p));
+  });
+  document.getElementById("kRate").textContent = (won+lost)?Math.round(won/(won+lost)*100)+"%":"0%";
+  document.getElementById("kCnt").textContent = state.entries.length+"건";
+  document.getElementById("kCon").textContent = state.contacts.length+"명";
+  document.getElementById("kAmt").textContent = amt.toLocaleString()+"원";
+  document.getElementById("dCats").innerHTML = Object.entries(cats).map(([k,v])=>`<div>${k}: <b>${v}</b></div>`).join("");
+  document.getElementById("dPeople").innerHTML = [...people].map(p=>`<span class="tag">${p}</span>`).join("");
+
+  const st = {NEW:0,UPDATED:0,SAME:0};
+  state.contacts.forEach(c=>st[c.status]=(st[c.status]||0)+1);
+  document.getElementById("cSummary").textContent = `총 ${state.contacts.length}명 (신규 ${st.NEW||0} · 변경 ${st.UPDATED||0} · 유지 ${st.SAME||0})`;
+  document.getElementById("cBody").innerHTML = state.contacts.slice(0,200).map(c=>`<tr><td>${c.status}</td><td>${c.name}</td><td>${c.phone}</td><td>${c.email}</td><td>${c.note}</td></tr>`).join("");
+}
+function pick(id){
+  const e = state.entries.find(x=>x.id===id); if(!e) return;
+  curId=id;
+  ["title","cat","segType","outcome","reasonTag","source","body"].forEach(k=>document.getElementById(k).value=e[k]||"");
+  render();
+}
+async function loadState(){
+  const r = await fetch("/api/state"); state = await r.json();
+  document.getElementById("connInfo").textContent = "SSOT: " + state.basePath;
+  if(!curId && state.entries.length) pick(state.entries[0].id);
+  render();
+}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+b.dataset.v));
+});
+document.getElementById("btnNew").onclick=()=>{ curId=null; ["title","source","body"].forEach(k=>document.getElementById(k).value=""); document.getElementById("outcome").value="OPEN"; render(); };
+document.getElementById("btnSave").onclick=async()=>{
+  const payload = { id:curId, title:document.getElementById("title").value, cat:document.getElementById("cat").value, segType:document.getElementById("segType").value, outcome:document.getElementById("outcome").value, reasonTag:document.getElementById("reasonTag").value, source:document.getElementById("source").value, body:document.getElementById("body").value };
+  const r = await fetch("/api/entry/save",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const d = await r.json(); if(d.ok){ state=d.state; curId=d.id; document.getElementById("msg").textContent="DB·MD 저장 완료"; render(); }
+};
+document.getElementById("btnDel").onclick=async()=>{
+  if(!curId) return;
+  const r = await fetch("/api/entry/delete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:curId})});
+  const d = await r.json(); state=d.state; curId=state.entries[0]?.id||null; render();
+};
+document.getElementById("btnSnapshot").onclick=async()=>{
+  const r = await fetch("/api/snapshot",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+  const d = await r.json(); if(d.ok) document.getElementById("msg").textContent="스냅샷 생성 완료";
+};
+document.getElementById("btnCsv").onclick=()=>document.getElementById("csvInput").click();
+document.getElementById("csvInput").onchange=async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const lines = (await f.text()).split(/\r?\n/).filter(Boolean);
+  const hdr = lines[0].split(",").map(s=>s.replace(/"/g,"").trim().toLowerCase());
+  const iN = hdr.findIndex(h=>h==="name"||h.includes("이름"));
+  const iP = hdr.findIndex(h=>h.includes("phone")||h.includes("전화"));
+  const iE = hdr.findIndex(h=>h.includes("email")||h.includes("이메일"));
+  const iO = hdr.findIndex(h=>h.includes("notes")||h.includes("메모"));
+  const contacts = lines.slice(1).map(l=>{
+    const c = l.split(",").map(s=>s.replace(/"/g,"").trim());
+    return {name:c[iN]||c[0]||"",phone:c[iP]||"",email:c[iE]||"",note:c[iO]||""};
+  }).filter(x=>x.name||x.phone);
+  const r = await fetch("/api/contacts/merge",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contacts})});
+  const d = await r.json(); if(d.ok){ state=d.state; document.getElementById("msg").textContent=`병합 +${d.added}/~${d.updated}`; render(); }
+};
+document.getElementById("q").oninput=render;
+loadState();
+</script>
+</body>
+</html>

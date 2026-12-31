@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<!-- saved from url=(0054)file:///C:/Users/user/Downloads/LEGEND_M1_Archive.html -->
+<html lang="ko"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LEGEND M1 — AI 대화·생각 메타데이터 아카이브</title>
+<style>
+  :root {
+    --bg: #0c0e12;
+    --panel: #14171f;
+    --panel-alt: #1b1f29;
+    --border: #2a303e;
+    --text: #e6e9ef;
+    --muted: #8b94a5;
+    --accent: #38bdf8;
+    --accent-dim: rgba(56, 189, 248, 0.14);
+    --green: #34d399;
+    --amber: #fbbf24;
+    --purple: #c084fc;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-size: 13px;
+  }
+  header {
+    height: 48px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .brand { font-weight: 700; letter-spacing: 0.06em; font-size: 13px; white-space: nowrap; }
+  .brand span { color: var(--accent); }
+  .header-sub { color: var(--muted); font-size: 11px; }
+  .header-actions { margin-left: auto; display: flex; gap: 6px; }
+  .btn {
+    background: var(--accent);
+    color: #090b10;
+    border: none;
+    border-radius: 5px;
+    padding: 6px 11px;
+    font-weight: 700;
+    font-size: 11.5px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn.ghost {
+    background: var(--panel-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn:hover { opacity: 0.9; }
+
+  .layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 270px 1fr 310px;
+    min-height: 0;
+  }
+  .pane {
+    overflow-y: auto;
+    padding: 12px;
+    min-height: 0;
+  }
+  .left { background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+  .center { background: var(--bg); display: flex; flex-direction: column; gap: 10px; }
+  .right { background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+
+  .label {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+  input[type="text"], select, textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 5px;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 12.5px;
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea {
+    flex: 1;
+    min-height: 220px;
+    resize: none;
+    line-height: 1.55;
+    font-family: "Consolas", "Malgun Gothic", monospace;
+  }
+
+  .archive-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; flex: 1; }
+  .card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 10px;
+    cursor: pointer;
+    transition: border-color 0.12s;
+  }
+  .card:hover { border-color: var(--accent); }
+  .card.active { border-color: var(--accent); background: var(--accent-dim); }
+  .card-title { font-weight: 700; font-size: 12.5px; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-meta { font-size: 10.5px; color: var(--muted); display: flex; justify-content: space-between; }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+  }
+  .tag-wrap { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .tag {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--panel-alt);
+    color: var(--text);
+  }
+  .tag.person { border-color: rgba(52,211,153,0.45); color: var(--green); }
+  .tag.org { border-color: rgba(56,189,248,0.45); color: var(--accent); }
+  .tag.type { border-color: rgba(192,132,252,0.45); color: var(--purple); }
+  .tag.date { border-color: rgba(251,191,36,0.45); color: var(--amber); }
+
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .stat { background: var(--panel-alt); border-radius: 5px; padding: 7px 8px; }
+  .stat .k { font-size: 10px; color: var(--muted); }
+  .stat .v { font-size: 14px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .hint { font-size: 11px; color: var(--muted); line-height: 1.45; }
+  .hint code { color: var(--accent); background: var(--panel-alt); padding: 1px 4px; border-radius: 3px; }
+  .md-preview {
+    font-family: "Consolas", monospace;
+    font-size: 11px;
+    color: var(--muted);
+    white-space: pre-wrap;
+    max-height: 180px;
+    overflow-y: auto;
+    line-height: 1.45;
+  }
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; overflow-y: auto; }
+    body { overflow: auto; height: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">LEGEND <span>M1</span> · 아카이브</div>
+  <div class="header-sub">AI 대화·메모 무규칙 입력 → 프로토콜 메타데이터 추출 &amp; context.md 축적</div>
+  <div class="header-actions">
+    <button class="btn ghost" onclick="copyContextMd()">context.md 복사</button>
+    <button class="btn ghost" onclick="exportJSON()">JSON 백업</button>
+    <button class="btn" onclick="newEntry()">+ 새 기록</button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- Left: Search & Archive List -->
+  <div class="pane left">
+    <div class="label"><span>아카이브 목록</span><span id="totalCount">0건</span></div>
+    <input type="text" id="searchInput" placeholder="제목·본문·태그·@인물 검색..." oninput="renderList()">
+    <select id="filterCat" onchange="renderList()">
+      <option value="ALL">전체 분류</option>
+      <option value="AI_CHAT">AI 대화</option>
+      <option value="SALES">영업/상담</option>
+      <option value="JOURNAL">생각/일기</option>
+      <option value="IDEA">기획/아이디어</option>
+    </select>
+    <div class="archive-list" id="archiveList"></div>
+  </div>
+
+  <!-- Center: Raw Input Editor -->
+  <div class="pane center">
+    <div class="row">
+      <div>
+        <div class="label">제목 (비워두면 첫 줄 자동)</div>
+        <input type="text" id="entryTitle" placeholder="예: PROJECT LEGEND 방향 정리">
+      </div>
+      <div>
+        <div class="label">분류 (소분류 모듈)</div>
+        <select id="entryCat">
+          <option value="AI_CHAT">AI 대화 (Gemini/ChatGPT/Claude)</option>
+          <option value="SALES">영업/상담 (고객·거점)</option>
+          <option value="JOURNAL">생각/일기 (원본 사고)</option>
+          <option value="IDEA">기획/아이디어</option>
+        </select>
+      </div>
+    </div>
+    <div>
+      <div class="label">출처 / 공유 링크 (선택)</div>
+      <input type="text" id="entrySource" placeholder="https://... 또는 대화 세션 메모">
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;">
+      <div class="label">
+        <span>원본 텍스트 (RAW 보존 — 수정해도 이전 추출값과 분리)</span>
+        <span id="saveState" style="color:var(--green);"></span>
+      </div>
+      <textarea id="entryBody" placeholder="여기에 AI 대화 내용, 일기, 상담 메모를 아무렇게나 붙여넣으세요.
+
+선택 접두어 프로토콜:
+  @인물  ^거점/제품  #태그/유형  ~일정(2026-12-30)  =금액(850000)"></textarea>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;">
+      <div class="hint">단축 규칙: <code>@김민수</code> <code>^G80</code> <code>#사후관리</code> <code>~2027-01-10</code> <code>=850000</code></div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn ghost" onclick="deleteCurrent()">삭제</button>
+        <button class="btn" onclick="saveCurrent()">저장 &amp; 파싱 (Ctrl+S)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Extracted Metadata (DERIVED) -->
+  <div class="pane right">
+    <div class="label"><span>추출 메타데이터 (DERIVED)</span><span style="color:var(--amber);">자동 파싱</span></div>
+    <div class="stat-grid">
+      <div class="stat"><div class="k">글자 수</div><div class="v" id="stChars">0</div></div>
+      <div class="stat"><div class="k">질문(?) 수</div><div class="v" id="stQ">0</div></div>
+      <div class="stat"><div class="k">결정/결론 신호</div><div class="v" id="stDec">0</div></div>
+      <div class="stat"><div class="k">문단 수</div><div class="v" id="stLines">0</div></div>
+    </div>
+
+    <div class="box">
+      <div class="label">엔티티 &amp; 프로토콜 태그</div>
+      <div class="tag-wrap" id="parsedTags"></div>
+    </div>
+
+    <div class="box">
+      <div class="label">상위 반복 어휘 (언어 습관 지표)</div>
+      <div class="tag-wrap" id="topWords"></div>
+    </div>
+
+    <div class="box">
+      <div class="label">다른 AI 전달용 Markdown 미리보기</div>
+      <div class="md-preview" id="mdPreview"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'legend_m1_archive_v1';
+let entries = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+let currentId = null;
+
+// Seed sample on first open
+if (entries.length === 0) {
+  entries.push({
+    id: 'seed_1',
+    title: 'PROJECT LEGEND 방향 정리 (샘플)',
+    cat: 'AI_CHAT',
+    source: 'Gemini 2026-12-30',
+    createdAt: '2026-12-30 18:30',
+    body: '@김민수 ^G80 #사후관리 ~2027-01-10 =850000
+결론: 거대한 플랫폼을 처음부터 만들지 않고 AI 대화·생각 아카이브(M1)를 전초작업으로 먼저 구축한다.
+무규칙으로 작성한 대화와 메모에서 프로토콜로 메타데이터를 추출해 context.md로 축적하면 다른 AI와 소통할 때 맥락이 유지된다.
+장기적으로 영업거점과 8유형 퀘스트를 하나로 묶는 방향은 유효한가?'
+  });
+  persist();
+}
+
+function persist() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+}
+
+function parseProtocol(text) {
+  const people = [...new Set((text.match(/@[\w가-힣]+/g) || []))];
+  const orgs = [...new Set((text.match(/\^[\w가-힣]+/g) || []))];
+  const tags = [...new Set((text.match(/#[\w가-힣\-]+/g) || []))];
+  const dates = [...new Set((text.match(/~[\d\-]+/g) || []))];
+  const amounts = [...new Set((text.match(/=[\d,]+/g) || []))];
+
+  const qCount = (text.match(/\?/g) || []).length;
+  const decCount = (text.match(/(결론|확정|결정|원칙|진행|추천|제외|보류)/g) || []).length;
+  const lines = text.split('
+').filter(l => l.trim().length > 0).length;
+
+  // Word frequency (simple Korean/English token >=2 chars)
+  const stop = new Set(['그', '이', '저', '것', '수', '등', '및', '또는', '그리고', '하지만', '내가', '나는', '있는', '하는', '없는', '대한', '위한', '같다', '것이다']);
+  const tokens = (text.replace(/[@^#~=][\w가-힣\-]+/g, '').match(/[가-힣A-Za-z]{2,}/g) || []);
+  const freq = {};
+  tokens.forEach(t => {
+    const k = t.toLowerCase();
+    if (!stop.has(k)) freq[k] = (freq[k] || 0) + 1;
+  });
+  const topWords = Object.entries(freq).sort((a,b) => b[1]-a[1]).slice(0, 8);
+
+  return { people, orgs, tags, dates, amounts, qCount, decCount, lines, chars: text.length, topWords };
+}
+
+function toMarkdown(e, p) {
+  return [
+    `## ${e.title} (${e.cat})`,
+    `- 일시: ${e.createdAt}`,
+    e.source ? `- 출처: ${e.source}` : null,
+    p.people.length ? `- 인물: ${p.people.join(', ')}` : null,
+    p.orgs.length ? `- 거점/제품: ${p.orgs.join(', ')}` : null,
+    p.tags.length ? `- 태그: ${p.tags.join(', ')}` : null,
+    p.dates.length ? `- 일정: ${p.dates.join(', ')}` : null,
+    p.amounts.length ? `- 금액: ${p.amounts.join(', ')}` : null,
+    `- 지표: 글자 ${p.chars} / 질문 ${p.qCount} / 결정신호 ${p.decCount}`,
+    ``,
+    `### 원문`,
+    e.body
+  ].filter(v => v !== null).join('
+');
+}
+
+function updateRightPane() {
+  const title = document.getElementById('entryTitle').value.trim() || '제목 없음';
+  const cat = document.getElementById('entryCat').value;
+  const source = document.getElementById('entrySource').value.trim();
+  const body = document.getElementById('entryBody').value;
+  const p = parseProtocol(body);
+
+  document.getElementById('stChars').textContent = p.chars.toLocaleString();
+  document.getElementById('stQ').textContent = p.qCount;
+  document.getElementById('stDec').textContent = p.decCount;
+  document.getElementById('stLines').textContent = p.lines;
+
+  const tagEl = document.getElementById('parsedTags');
+  const chips = [
+    ...p.people.map(x => `<span class="tag person">${x}</span>`),
+    ...p.orgs.map(x => `<span class="tag org">${x}</span>`),
+    ...p.tags.map(x => `<span class="tag type">${x}</span>`),
+    ...p.dates.map(x => `<span class="tag date">${x}</span>`),
+    ...p.amounts.map(x => `<span class="tag">${x}</span>`)
+  ];
+  tagEl.innerHTML = chips.join('') || '<span class="hint">감지된 프로토콜 태그 없음</span>';
+
+  document.getElementById('topWords').innerHTML =
+    p.topWords.map(([w, c]) => `<span class="tag">${w} <b>${c}</b></span>`).join('') || '<span class="hint">분석할 어휘 부족</span>';
+
+  const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  document.getElementById('mdPreview').textContent = toMarkdown({ title, cat, source, createdAt: now, body }, p);
+}
+
+function renderList() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const cat = document.getElementById('filterCat').value;
+  const filtered = entries.filter(e => {
+    if (cat !== 'ALL' && e.cat !== cat) return false;
+    if (!q) return true;
+    return (e.title + e.body + e.source).toLowerCase().includes(q);
+  });
+  document.getElementById('totalCount').textContent = `${filtered.length}건`;
+  document.getElementById('archiveList').innerHTML = filtered.map(e => `
+    <div class="card ${e.id === currentId ? 'active' : ''}" onclick="selectEntry('${e.id}')">
+      <div class="card-title">${e.title}</div>
+      <div class="card-meta"><span>${e.cat}</span><span>${e.createdAt.slice(0,10)}</span></div>
+    </div>
+  `).join('') || '<div class="hint" style="padding:8px;">검색 결과 없음</div>';
+}
+
+function selectEntry(id) {
+  const e = entries.find(x => x.id === id);
+  if (!e) return;
+  currentId = id;
+  document.getElementById('entryTitle').value = e.title;
+  document.getElementById('entryCat').value = e.cat;
+  document.getElementById('entrySource').value = e.source || '';
+  document.getElementById('entryBody').value = e.body;
+  document.getElementById('saveState').textContent = '';
+  renderList();
+  updateRightPane();
+}
+
+function newEntry() {
+  currentId = null;
+  document.getElementById('entryTitle').value = '';
+  document.getElementById('entryCat').value = 'AI_CHAT';
+  document.getElementById('entrySource').value = '';
+  document.getElementById('entryBody').value = '';
+  document.getElementById('saveState').textContent = '새 기록 작성 중';
+  renderList();
+  updateRightPane();
+  document.getElementById('entryBody').focus();
+}
+
+function saveCurrent() {
+  const body = document.getElementById('entryBody').value.trim();
+  if (!body) return alert('내용을 입력하세요.');
+  const rawTitle = document.getElementById('entryTitle').value.trim();
+  const title = rawTitle || body.split('
+')[0].slice(0, 32);
+  const cat = document.getElementById('entryCat').value;
+  const source = document.getElementById('entrySource').value.trim();
+  const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+
+  if (currentId) {
+    const idx = entries.findIndex(x => x.id === currentId);
+    if (idx !== -1) entries[idx] = { ...entries[idx], title, cat, source, body, updatedAt: now };
+  } else {
+    currentId = 'm1_' + Date.now();
+    entries.unshift({ id: currentId, title, cat, source, body, createdAt: now });
+  }
+  persist();
+  renderList();
+  updateRightPane();
+  document.getElementById('saveState').textContent = '저장 완료 (' + now.slice(11) + ')';
+}
+
+function deleteCurrent() {
+  if (!currentId) return;
+  if (!confirm('이 기록을 아카이브에서 삭제할까요?')) return;
+  entries = entries.filter(x => x.id !== currentId);
+  persist();
+  currentId = entries[0]?.id || null;
+  if (currentId) selectEntry(currentId);
+  else newEntry();
+}
+
+function copyContextMd() {
+  const text = entries.map(e => toMarkdown(e, parseProtocol(e.body))).join('
+
+---
+
+');
+  navigator.clipboard.writeText('# LEGEND M1 아카이브 (context.md)
+
+' + text)
+    .then(() => alert(`전체 ${entries.length}건을 context.md 형식으로 복사했습니다.`))
+    .catch(() => alert('복사 권한을 확인하세요.'));
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `legend_m1_archive_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+['entryTitle', 'entryCat', 'entrySource', 'entryBody'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateRightPane);
+});
+window.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    saveCurrent();
+  }
+});
+
+// Init
+selectEntry(entries[0].id);
+</script>
+
+
+</body></html>
